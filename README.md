@@ -1,6 +1,6 @@
 # StallToChain
 
-[![CI](https://github.com/ShevHet/stall-to-chain/actions/workflows/ci.yml/badge.svg)](https://github.com/ShevHet/stall-to-chain/actions/workflows/ci.yml)
+[![CI](https://github.com/FlvckxPxrrp/stall-to-chain-clean/actions/workflows/ci.yml/badge.svg)](https://github.com/FlvckxPxrrp/stall-to-chain-clean/actions/workflows/ci.yml)
 
 StallToChain — локальный детерминированный прототип игры про магазин у дома: закупки, цены,
 маркетинг, автозакупка, этапы, адаптация и P&L. Один пользователь, один браузер, без внешних
