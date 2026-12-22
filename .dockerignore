@@ -1,0 +1,12 @@
+.git
+.github
+**/bin
+**/obj
+**/*.db
+**/*.db-shm
+**/*.db-wal
+screenshots
+history
+SPECS
+StallToChain.Tests
+*.md

@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: stall-to-chain
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/state
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production

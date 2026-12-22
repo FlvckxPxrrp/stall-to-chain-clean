@@ -1,5 +1,7 @@
 # StallToChain
 
+[![CI](https://github.com/ShevHet/stall-to-chain/actions/workflows/ci.yml/badge.svg)](https://github.com/ShevHet/stall-to-chain/actions/workflows/ci.yml)
+
 StallToChain — локальный детерминированный прототип игры про магазин у дома: закупки, цены,
 маркетинг, автозакупка, этапы, адаптация и P&L. Один пользователь, один браузер, без внешних
 сервисов и ключей.
@@ -79,6 +81,20 @@ StallToChain/stalltochain.db-shm
 
 После повторного запуска игра начнётся с чистого старта. Кнопки полного сброса в интерфейсе нет.
 Файлы `*.db`, `*.db-wal` и `*.db-shm` исключены из Git.
+
+## Онлайн-демо и деплой
+
+В репозитории лежат `Dockerfile` и `render.yaml` — сервис поднимается на Render (бесплатный план).
+
+- Render: **New → Blueprint** → выбрать репозиторий → **Apply**; контейнер собирается из
+  `Dockerfile`, health-check — `/api/state`.
+- Контейнер слушает `0.0.0.0` на порту из переменной `PORT` (локально 8080), окружение —
+  `Production`.
+- CI: `.github/workflows/ci.yml` — `dotnet restore → build → test` на каждый push и pull request.
+
+Ограничения бесплатного плана Render: сервис засыпает после простоя (первый запрос может занять
+до минуты), а файловая система эфемерная — SQLite-база пересоздаётся при перезапуске/деплое.
+Локально состояние сохраняется между запусками.
 
 ## Как играть
 
