@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: stall-to-chain
+    name: stall-to-chain-clean
     runtime: docker
     plan: free
     region: frankfurt
