@@ -84,6 +84,9 @@ StallToChain/stalltochain.db-shm
 
 ## Деплой
 
+**Онлайн-демо:** <https://stall-to-chain-clean.onrender.com> — бесплатный план Render; первый запрос
+после простоя может занять до минуты.
+
 В репозитории лежат `Dockerfile` и `render.yaml` — сервис поднимается на Render (бесплатный план).
 
 - Render: **New → Blueprint** → выбрать репозиторий → **Apply**; контейнер собирается из
