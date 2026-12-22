@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1511">
+  <title>StallToChain — магазин у дома</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='14'%20fill='%2312271e'/%3E%3Cpath%20d='M14%2034h36l-3%207H17z'%20fill='%23efb35d'/%3E%3Cpath%20d='M18%2041v10h28V41'%20fill='none'%20stroke='%23efb35d'%20stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div id="loading-overlay" class="loading-overlay" role="status" aria-live="assertive">
+    <div class="loading-card">
+      <div class="loading-mark" aria-hidden="true">🏪</div>
+      <p class="eyebrow">StallToChain</p>
+      <h1>Магазин у дома</h1>
+      <p id="loading-text" class="loading-text">Загружаем состояние игры…</p>
+      <button id="btn-retry-load" class="btn btn-primary" type="button" hidden>Повторить загрузку</button>
+    </div>
+  </div>
+
+  <header id="app-header" class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🏪</span>
+        <div>
+          <p class="eyebrow">Игра в магазин</p>
+          <h1>StallToChain</h1>
+        </div>
+      </div>
+      <div class="header-status" aria-label="Текущий день и этап">
+        <span id="stage-badge" class="badge badge-stage">—</span>
+        <span id="day-counter" class="badge">—</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="app-main" class="app-main">
+    <section id="stage-panel" class="panel" aria-labelledby="stage-heading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Развитие</p>
+          <h2 id="stage-heading">Этап и переход</h2>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <span class="stat-label">Текущий этап</span>
+          <strong id="stage-current-name">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Аренда в день</span>
+          <strong id="stage-rent">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Магазинов</span>
+          <strong id="stage-store-count">—</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Множитель спроса</span>
+          <strong id="stage-traffic">—</strong>
+        </div>
+      </div>
+
+      <div id="stage-progress-grid" class="progress-grid">
+        <div class="progress-card">
+          <div class="progress-head">
+            <span>Выручка этапа</span>
+            <strong><span id="stage-revenue-current">—</span> / <span id="stage-revenue-required">—</span></strong>
+          </div>
+          <progress id="stage-revenue-progress" max="1" value="0" aria-label="Прогресс по выручке этапа"></progress>
+        </div>
+        <div class="progress-card">
+          <div class="progress-head">
+            <span>Деньги бизнеса</span>
+            <strong><span id="stage-cash-current">—</span> / <span id="stage-cash-required">—</span></strong>
+          </div>
+          <progress id="stage-cash-progress" max="1" value="0" aria-label="Прогресс по деньгам"></progress>
+        </div>
+      </div>
+
+      <div id="stage-next-block" class="next-stage">
+        <p class="eyebrow">Следующий этап</p>
+        <h3 id="stage-next-name">—</h3>
+        <ul id="stage-next-unlocks" class="unlock-list"></ul>
+      </div>
+
+      <p id="stage-final-label" class="final-note" hidden>Это финальный этап. Развивайте магазины и следите за деньгами.</p>
+
+      <button id="btn-advance-stage" class="btn btn-primary" type="button" data-mutating hidden>Открыть этап</button>
+    </section>
+
+    <section id="game-panel" class="game-layout" aria-label="Магазин и показатели">
+      <section class="panel scene-panel" aria-labelledby="scene-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Витрина</p>
+            <h2 id="scene-heading">Магазин</h2>
+          </div>
+          <label class="inline-field" for="select-store">
+            <span>Точка</span>
+            <select id="select-store"></select>
+          </label>
+        </div>
+
+        <div id="shop-scene" class="shop-scene" data-stage="stall">
+          <div class="scene-awning" aria-hidden="true"></div>
+          <div class="scene-sign">
+            <span aria-hidden="true">✦</span>
+            <strong id="scene-store-name">—</strong>
+            <span aria-hidden="true">✦</span>
+          </div>
+          <div class="scene-window">
+            <div class="scene-customers-head">
+              <span>Ожидается покупателей</span>
+              <strong id="scene-expected">0</strong>
+            </div>
+            <div id="scene-customers" class="customer-row" aria-hidden="true"></div>
+            <div id="scene-shelf" class="scene-shelf"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="metrics-panel" class="panel metrics-panel" aria-labelledby="metrics-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Итоги</p>
+            <h2 id="metrics-heading">Показатели</h2>
+          </div>
+        </div>
+        <div class="metrics-grid">
+          <div class="metric-card metric-cash">
+            <span class="stat-label">Деньги бизнеса</span>
+            <strong id="metric-cash">—</strong>
+          </div>
+          <div class="metric-card">
+            <span class="stat-label">Выручка</span>
+            <strong id="metric-revenue">—</strong>
+          </div>
+          <div class="metric-card">
+            <span class="stat-label">Закупки</span>
+            <strong id="metric-purchases">—</strong>
+          </div>
+          <div class="metric-card">
+            <span class="stat-label">Аренда</span>
+            <strong id="metric-rent">—</strong>
+          </div>
+          <div class="metric-card">
+            <span class="stat-label">Маркетинг</span>
+            <strong id="metric-marketing">—</strong>
+          </div>
+          <div class="metric-card metric-profit">
+            <span class="stat-label">Прибыль</span>
+            <strong id="metric-profit">—</strong>
+          </div>
+          <div class="metric-card">
+            <span class="stat-label">Забрано игроком</span>
+            <strong id="metric-withdrawn">—</strong>
+          </div>
+          <div class="metric-card metric-available">
+            <span class="stat-label">Доступно к выводу</span>
+            <strong id="metric-available">—</strong>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <section id="products-panel" class="panel" aria-labelledby="products-heading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Ассортимент</p>
+          <h2 id="products-heading">Товары и цены</h2>
+        </div>
+      </div>
+
+      <div class="filters-row">
+        <label class="field" for="product-search">
+          <span>Поиск товара</span>
+          <input id="product-search" type="search" placeholder="Название или категория" autocomplete="off">
+        </label>
+        <label class="field" for="product-category-filter">
+          <span>Категория</span>
+          <select id="product-category-filter"></select>
+        </label>
+        <label class="field" for="product-stock-filter">
+          <span>Остаток в магазине</span>
+          <select id="product-stock-filter">
+            <option value="all">Все остатки</option>
+            <option value="in">В наличии</option>
+            <option value="out">Нет в наличии</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="table-scroll">
+        <table id="products-table" class="data-table">
+          <caption class="sr-only">Товары, цены и остатки по выбранному магазину</caption>
+          <thead>
+            <tr>
+              <th scope="col">Товар</th>
+              <th scope="col">Категория</th>
+              <th scope="col" class="num">Закупка</th>
+              <th scope="col" class="num">Базовая цена</th>
+              <th scope="col">Текущая цена</th>
+              <th scope="col" class="num">Остаток в магазине</th>
+              <th scope="col" class="num">Ожидается покупателей</th>
+            </tr>
+          </thead>
+          <tbody id="products-body">
+            <tr><td colspan="7" class="empty-cell">Загрузка…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div id="action-row" class="action-grid">
+      <section id="purchases-panel" class="panel action-panel" aria-labelledby="purchases-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Запас</p>
+            <h2 id="purchases-heading">Закупка</h2>
+          </div>
+        </div>
+        <p class="context-line">Магазин: <strong id="purchase-store-name">—</strong></p>
+        <form id="purchase-form" class="stack-form" novalidate autocomplete="off">
+          <label class="field" for="purchase-product">
+            <span>Товар</span>
+            <select id="purchase-product"></select>
+          </label>
+          <label class="field" for="purchase-quantity">
+            <span>Количество, шт.</span>
+            <input id="purchase-quantity" type="number" min="1" step="1" inputmode="numeric" placeholder="Например, 12">
+          </label>
+          <p class="cost-preview">Стоимость: <strong id="purchase-cost">—</strong></p>
+          <button id="btn-purchase" class="btn btn-primary" type="submit" data-mutating>Купить</button>
+        </form>
+      </section>
+
+      <section id="withdrawal-panel" class="panel action-panel" aria-labelledby="withdrawal-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Личные деньги</p>
+            <h2 id="withdrawal-heading">Вывод игроку</h2>
+          </div>
+        </div>
+        <p class="context-line">Доступно к выводу: <strong id="withdraw-available">—</strong></p>
+        <form id="withdrawal-form" class="stack-form" novalidate autocomplete="off">
+          <label class="field" for="withdraw-amount">
+            <span>Сумма, ₽</span>
+            <input id="withdraw-amount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Например, 100.00">
+          </label>
+          <button id="btn-withdraw" class="btn btn-primary" type="submit" data-mutating>Вывести</button>
+        </form>
+        <p class="hint">Вывод не уменьшает прибыль в P&amp;L и не считается расходом бизнеса.</p>
+      </section>
+
+      <section id="day-panel" class="panel action-panel" aria-labelledby="day-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Ход игры</p>
+            <h2 id="day-heading">День и маркетинг</h2>
+          </div>
+        </div>
+
+        <form id="marketing-form" class="stack-form compact-form" novalidate autocomplete="off">
+          <label class="field" for="marketing-budget">
+            <span>Маркетинг, ₽ в день</span>
+            <input id="marketing-budget" type="number" min="0" max="1000" step="0.01" inputmode="decimal">
+          </label>
+          <button id="btn-save-marketing" class="btn btn-secondary" type="submit" data-mutating>Сохранить маркетинг</button>
+        </form>
+
+        <p class="hint">Бюджет спишется при завершении дня. Деньги сейчас не списываются.</p>
+
+        <button id="btn-end-day" class="btn btn-primary wide-button" type="button" data-mutating>Завершить день</button>
+
+        <form id="generator-form" class="generator-form" novalidate autocomplete="off">
+          <label class="field" for="generator-days">
+            <span>Прогнать дней</span>
+            <input id="generator-days" type="number" min="1" max="60" step="1" value="7" inputmode="numeric">
+          </label>
+          <button id="btn-generate" class="btn btn-secondary" type="submit" data-mutating>Прогнать</button>
+        </form>
+        <p class="hint">Генератор не переключает этапы сам и останавливается, если не хватает денег на маркетинг.</p>
+      </section>
+    </div>
+
+    <section id="day-summary-panel" class="panel summary-panel" aria-labelledby="summary-title" hidden>
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Результат</p>
+          <h2 id="summary-title">Итог дня</h2>
+        </div>
+        <p id="summary-processed" class="summary-sub">Обработано дней: 0 из 0</p>
+      </div>
+      <div class="summary-grid">
+        <div class="stat-card">
+          <span class="stat-label">Обслужено</span>
+          <strong id="summary-served">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Потеряно</span>
+          <strong id="summary-lost">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Автозаказов</span>
+          <strong id="summary-auto-placed">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Пропущено автозаказов</span>
+          <strong id="summary-auto-skipped">0</strong>
+        </div>
+      </div>
+      <p id="summary-auto-message" class="summary-message" hidden></p>
+      <p id="summary-stop" class="summary-message summary-warning" hidden></p>
+      <div class="table-scroll">
+        <table class="data-table summary-table">
+          <caption class="sr-only">Продажи и потери по товарам и магазинам за обработанные дни</caption>
+          <thead>
+            <tr>
+              <th scope="col">Магазин</th>
+              <th scope="col">Товар</th>
+              <th scope="col" class="num">Спрос</th>
+              <th scope="col" class="num">Продано</th>
+              <th scope="col" class="num">Потеряно</th>
+              <th scope="col" class="num">Выручка</th>
+            </tr>
+          </thead>
+          <tbody id="summary-lines-body">
+            <tr><td colspan="6" class="empty-cell">Нет строк.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div id="adaptation-row" class="two-col">
+      <section id="adaptation-panel" class="panel" aria-labelledby="adaptation-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Обучение</p>
+            <h2 id="adaptation-heading">Адаптация</h2>
+          </div>
+          <button id="btn-reset-adaptation" class="btn btn-danger-outline" type="button" data-mutating>Сбросить адаптацию</button>
+        </div>
+
+        <div class="adaptation-block">
+          <h3>Веса категорий</h3>
+          <div class="table-scroll">
+            <table class="data-table compact-table">
+              <caption class="sr-only">Веса категорий</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Категория</th>
+                  <th scope="col" class="num">Вес</th>
+                  <th scope="col" class="num">Начальный</th>
+                  <th scope="col">Диапазон</th>
+                </tr>
+              </thead>
+              <tbody id="category-weights-body">
+                <tr><td colspan="4" class="empty-cell">Загрузка…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="weights-signal" class="signal">—</p>
+        </div>
+
+        <div class="adaptation-block">
+          <h3>Эластичность товаров</h3>
+          <div class="table-scroll">
+            <table class="data-table compact-table">
+              <caption class="sr-only">Эластичность спроса по товарам</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Товар</th>
+                  <th scope="col">Категория</th>
+                  <th scope="col" class="num">Эластичность</th>
+                  <th scope="col">Последний сигнал</th>
+                </tr>
+              </thead>
+              <tbody id="elasticity-body">
+                <tr><td colspan="4" class="empty-cell">Загрузка…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="elasticity-initial-range" class="hint">—</p>
+        </div>
+
+        <div class="adaptation-block">
+          <div class="adaptation-threshold">
+            <h3>Порог автозакупки</h3>
+            <p class="threshold-value"><strong id="threshold-days">—</strong></p>
+            <p id="threshold-initial" class="hint">—</p>
+            <p id="threshold-signal" class="signal">—</p>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table compact-table">
+              <caption class="sr-only">Порог и цель автозакупки по товарам выбранного магазина</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Товар</th>
+                  <th scope="col" class="num">Ожидается</th>
+                  <th scope="col" class="num">Порог</th>
+                  <th scope="col" class="num">Цель</th>
+                </tr>
+              </thead>
+              <tbody id="threshold-units-body">
+                <tr><td colspan="4" class="empty-cell">Загрузка…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p id="threshold-store-note" class="hint">Порог и цель показаны для выбранного магазина.</p>
+        </div>
+      </section>
+
+      <section id="automation-panel" class="panel" aria-labelledby="automation-heading">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Правило</p>
+            <h2 id="automation-heading">Автоматизация</h2>
+          </div>
+        </div>
+
+        <form id="automation-form" class="stack-form" novalidate autocomplete="off">
+          <label class="toggle-field" for="automation-enabled">
+            <input id="automation-enabled" type="checkbox">
+            <span>Автозакупка включена</span>
+          </label>
+          <label class="field" for="automation-target-days">
+            <span>Целевой запас, дней</span>
+            <input id="automation-target-days" type="number" min="2" max="7" step="0.01" inputmode="decimal">
+          </label>
+          <p class="hint" id="automation-target-hint">Доступный диапазон: 2,00–7,00 дня.</p>
+          <button id="btn-save-automation" class="btn btn-primary" type="submit" data-mutating>Сохранить настройки</button>
+        </form>
+
+        <div class="automation-status">
+          <p class="context-line">Текущий порог автозакупки: <strong id="automation-threshold-days">—</strong></p>
+          <p class="context-line">Последний прогон: <strong id="automation-last-run">—</strong></p>
+          <p id="automation-message" class="signal">—</p>
+        </div>
+      </section>
+    </div>
+
+    <section id="reconciliation-panel" class="panel" aria-labelledby="reconciliation-heading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Сверка</p>
+          <h2 id="reconciliation-heading">Деньги, прибыль и журнал</h2>
+        </div>
+        <span id="reconciliation-status" class="status-chip">—</span>
+      </div>
+      <div class="recon-grid">
+        <div class="recon-card">
+          <span class="stat-label">Деньги бизнеса</span>
+          <strong id="recon-cash">—</strong>
+          <p id="recon-cash-formula" class="hint">—</p>
+        </div>
+        <div class="recon-card">
+          <span class="stat-label">Доступно к выводу</span>
+          <strong id="recon-available">—</strong>
+          <p id="recon-available-formula" class="hint">—</p>
+        </div>
+        <div class="recon-card">
+          <span class="stat-label">Прибыль</span>
+          <strong id="recon-profit">—</strong>
+          <p id="recon-profit-formula" class="hint">—</p>
+        </div>
+        <div class="recon-card">
+          <span class="stat-label">Остатки на полках</span>
+          <strong id="recon-stock">—</strong>
+          <p id="recon-stock-formula" class="hint">—</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="pnl-panel" class="panel" aria-labelledby="pnl-heading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Финансы</p>
+          <h2 id="pnl-heading">Отчёт P&amp;L</h2>
+        </div>
+        <label class="inline-field" for="pnl-period">
+          <span>Период</span>
+          <select id="pnl-period"></select>
+        </label>
+      </div>
+
+      <div class="pnl-grid">
+        <div class="metric-card">
+          <span class="stat-label">Выручка</span>
+          <strong id="pnl-revenue">—</strong>
+        </div>
+        <div class="metric-card">
+          <span class="stat-label">Закупки</span>
+          <strong id="pnl-purchases">—</strong>
+        </div>
+        <div class="metric-card">
+          <span class="stat-label">Аренда</span>
+          <strong id="pnl-rent">—</strong>
+        </div>
+        <div class="metric-card">
+          <span class="stat-label">Маркетинг</span>
+          <strong id="pnl-marketing">—</strong>
+        </div>
+        <div class="metric-card metric-profit">
+          <span class="stat-label">Прибыль</span>
+          <strong id="pnl-profit">—</strong>
+        </div>
+        <div class="metric-card">
+          <span class="stat-label">Выведено игроку</span>
+          <strong id="pnl-withdrawn">—</strong>
+        </div>
+      </div>
+
+      <p id="pnl-formula" class="formula">—</p>
+      <p class="hint">Кассовый метод: в расходы входят только закупки, аренда и маркетинг. Стартовый капитал и вывод игроку в P&amp;L не входят.</p>
+    </section>
+
+    <section id="operations-panel" class="panel" aria-labelledby="operations-heading">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">История</p>
+          <h2 id="operations-heading">Журнал операций</h2>
+        </div>
+      </div>
+
+      <form id="operation-filters-form" class="filters-grid" novalidate autocomplete="off">
+        <label class="field" for="operation-search">
+          <span>Поиск</span>
+          <input id="operation-search" type="search" placeholder="Товар или магазин" autocomplete="off">
+        </label>
+        <label class="field" for="operation-type-filter">
+          <span>Тип</span>
+          <select id="operation-type-filter">
+            <option value="">Все типы</option>
+            <option value="initialCapital">Стартовый капитал</option>
+            <option value="purchase">Закупка</option>
+            <option value="sale">Продажа</option>
+            <option value="rent">Аренда</option>
+            <option value="marketing">Маркетинг</option>
+            <option value="withdrawal">Вывод игроку</option>
+          </select>
+        </label>
+        <label class="field" for="operation-store-filter">
+          <span>Магазин</span>
+          <select id="operation-store-filter"></select>
+        </label>
+        <label class="field" for="operation-product-filter">
+          <span>Товар</span>
+          <select id="operation-product-filter"></select>
+        </label>
+        <label class="field" for="operation-day-filter">
+          <span>День</span>
+          <select id="operation-day-filter"></select>
+        </label>
+        <label class="field" for="operation-source-filter">
+          <span>Источник</span>
+          <select id="operation-source-filter">
+            <option value="">Все источники</option>
+            <option value="initial">Старт</option>
+            <option value="manual">Вручную</option>
+            <option value="automation">Автозакупка</option>
+            <option value="system">Система</option>
+          </select>
+        </label>
+        <div class="filter-actions">
+          <button id="btn-apply-operation-filters" class="btn btn-primary" type="submit">Применить</button>
+          <button id="btn-reset-operation-filters" class="btn btn-secondary" type="button">Сбросить</button>
+        </div>
+      </form>
+
+      <div class="table-scroll">
+        <table id="operations-table" class="data-table operations-table">
+          <caption class="sr-only">Журнал операций</caption>
+          <thead>
+            <tr>
+              <th scope="col">День</th>
+              <th scope="col">Тип</th>
+              <th scope="col">Магазин</th>
+              <th scope="col">Товар</th>
+              <th scope="col" class="num">Кол-во</th>
+              <th scope="col" class="num">Цена</th>
+              <th scope="col" class="num">Деньги</th>
+              <th scope="col" class="num">Остаток</th>
+              <th scope="col">Источник</th>
+            </tr>
+          </thead>
+          <tbody id="operations-body">
+            <tr><td colspan="9" class="empty-cell">Загрузка…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="operations-footer">
+        <div class="operations-totals">
+          <span>Всего: <strong id="operations-total">0</strong></span>
+          <span>Деньги: <strong id="operations-cash-total">—</strong></span>
+          <span>Остаток: <strong id="operations-stock-total">—</strong></span>
+        </div>
+        <div class="pagination" aria-label="Страницы журнала">
+          <button id="operations-prev" class="btn btn-secondary btn-small" type="button">Назад</button>
+          <span id="operations-page-info" class="page-info">Страница 1 из 1</span>
+          <button id="operations-next" class="btn btn-secondary btn-small" type="button">Вперёд</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>
